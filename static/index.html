@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LLM Guardrails - Ollama</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; margin: 0; padding: 24px; }
+      .container { max-width: 900px; margin: 0 auto; }
+      h1 { font-size: 1.5rem; margin: 0 0 16px; }
+      .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+      textarea { width: 100%; min-height: 160px; padding: 12px; border-radius: 8px; border: 1px solid #8883; }
+      input, select { padding: 8px 10px; border-radius: 8px; border: 1px solid #8883; }
+      button { padding: 10px 14px; border-radius: 8px; border: none; background: #2563eb; color: white; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: not-allowed; }
+      .response { white-space: pre-wrap; padding: 12px; border: 1px solid #8883; border-radius: 8px; margin-top: 12px; min-height: 80px; }
+      .error { color: #dc2626; margin-top: 8px; }
+      footer { opacity: .7; margin-top: 36px; font-size: .9rem; }
+      .controls { gap: 8px; }
+      label { font-size: .9rem; opacity: .9; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>LLM Guardrails (Ollama)</h1>
+      <div class="row">
+        <label for="model">Model</label>
+        <select id="model">
+          <option value="">Default</option>
+          <option>gemma:2b</option>
+          <option>llama3:8b</option>
+        </select>
+        <label for="temperature">Temperature</label>
+        <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.7" />
+        <label for="max_tokens">Max Tokens</label>
+        <input id="max_tokens" type="number" min="1" max="4096" step="1" value="512" />
+      </div>
+      <p></p>
+      <textarea id="prompt" placeholder="Ask something..." autofocus></textarea>
+      <div class="row controls">
+        <button id="send">Generate</button>
+        <span id="status"></span>
+      </div>
+      <div id="error" class="error"></div>
+      <div id="response" class="response"></div>
+      <footer>
+        Backend: <code>/api/generate</code> | Health: <code>/healthz</code>
+      </footer>
+    </div>
+    <script>
+      const $ = (sel) => document.querySelector(sel);
+      const btn = $('#send');
+      const status = $('#status');
+      const error = $('#error');
+      const output = $('#response');
+      async function generate() {
+        error.textContent = '';
+        output.textContent = '';
+        status.textContent = 'Working...';
+        btn.disabled = true;
+        try {
+          const body = {
+            prompt: $('#prompt').value,
+            model: $('#model').value || undefined,
+            temperature: parseFloat($('#temperature').value),
+            max_tokens: parseInt($('#max_tokens').value, 10)
+          };
+          const resp = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            throw new Error(data.error || 'Request failed');
+          }
+          output.textContent = data.response ?? JSON.stringify(data, null, 2);
+        } catch (e) {
+          error.textContent = e.message || String(e);
+        } finally {
+          status.textContent = '';
+          btn.disabled = false;
+        }
+      }
+      btn.addEventListener('click', generate);
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'enter') generate();
+      });
+    </script>
+  </body>
+  </html>
+
+

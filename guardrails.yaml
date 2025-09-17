@@ -1,0 +1,11 @@
+max_prompt_chars: 2000
+# Items can be regex patterns or plain words. Checked case-insensitively.
+banned_words:
+  - '(?i)api\s*key'
+  - 'social\s*security\s*number'
+  - 'password'
+  - 'genai'
+model_allowlist:
+  - "gemma:2b"
+  - "llama3:8b"
+
